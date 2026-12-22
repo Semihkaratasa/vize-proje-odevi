@@ -1,0 +1,32 @@
+﻿@{
+    ViewData["Title"] = "Giriş Yap";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-4">
+        <div class="card card-custom p-4">
+            <h3 class="text-center fw-bold mb-3">Sisteme Giriş</h3>
+            @if (TempData["Basari"] != null)
+            {
+                <div class="alert alert-success small">@TempData["Basari"]</div>
+            }
+            @if (ViewBag.Hata != null)
+            {
+                <div class="alert alert-danger small">@ViewBag.Hata</div>
+            }
+            <form method="post" asp-action="GirisYap">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label">Kullanıcı Adı (admin / ahmet)</label>
+                    <input type="text" name="kullaniciAdi" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Şifre (123)</label>
+                    <input type="password" name="sifre" class="form-control" required />
+                </div>
+                <button type="submit" class="btn btn-primary w-100 rounded-pill">Giriş Yap</button>
+                <a asp-action="KayitOl" class="btn btn-outline-secondary w-100 rounded-pill mt-2">Kayıt Ol</a>
+            </form>
+        </div>
+    </div>
+</div>

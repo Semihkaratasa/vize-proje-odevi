@@ -1,0 +1,246 @@
+﻿@model IEnumerable<vize_proje_ödevi_20_.Models.Oyuncu>
+@{
+    ViewData["Title"] = "Oyuncu Kadrosu";
+    var takimlar = ViewBag.Takimlar as List<vize_proje_ödevi_20_.Models.Takim>;
+    var mevkiler = ViewBag.Mevkiler as List<string>;
+    string? arama = ViewBag.Arama;
+    int? seciliTakimId = ViewBag.SeciliTakimId;
+    string? seciliMevki = ViewBag.SeciliMevki;
+    int? minGol = ViewBag.MinGol;
+    int? maxGol = ViewBag.MaxGol;
+    string? sirala = ViewBag.Sirala;
+    int mevcutSayfa = ViewBag.MevcutSayfa ?? 1;
+    int toplamSayfa = ViewBag.ToplamSayfa ?? 1;
+    int toplamKayit = ViewBag.ToplamKayit ?? 0;
+}
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="fa-solid fa-circle-check me-1"></i> @TempData["Mesaj"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        <i class="fa-solid fa-triangle-exclamation me-1"></i> @TempData["Hata"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h2 class="fw-bold text-dark mb-0"><i class="fa-solid fa-users text-info me-2"></i>Oyuncu Kadrosu Yönetimi</h2>
+        <p class="text-muted small mb-0">Toplam <strong>@toplamKayit</strong> aktif oyuncu listeleniyor.</p>
+    </div>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <button class="btn btn-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalOyuncuEkle">
+            <i class="fa-solid fa-user-plus me-1"></i> Yeni Oyuncu Ekle
+        </button>
+    }
+</div>
+
+<!-- Çoklu Kriterli Dinamik Filtreleme Formu (GET) -->
+<div class="card card-custom p-3 mb-3">
+    <form method="get" asp-action="OyuncuListesi" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1"><i class="fa-solid fa-magnifying-glass text-primary me-1"></i>Oyuncu / Takım Ara</label>
+            <input type="text" name="arama" value="@arama" class="form-control form-control-sm" placeholder="Oyuncu veya takım adı..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Takım</label>
+            <select name="takimId" class="form-select form-select-sm">
+                <option value="">Tümü</option>
+                @if (takimlar != null)
+                {
+                    foreach (var t in takimlar)
+                    {
+                        <option value="@t.Id" selected="@(seciliTakimId == t.Id)">@t.Ad</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Mevki</label>
+            <select name="mevki" class="form-select form-select-sm">
+                <option value="">Tümü</option>
+                @if (mevkiler != null)
+                {
+                    foreach (var m in mevkiler)
+                    {
+                        <option value="@m" selected="@(seciliMevki == m)">@m</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-1">
+            <label class="form-label small fw-semibold mb-1">Min Gol</label>
+            <input type="number" name="minGol" value="@minGol" class="form-control form-control-sm" min="0" />
+        </div>
+        <div class="col-6 col-md-1">
+            <label class="form-label small fw-semibold mb-1">Max Gol</label>
+            <input type="number" name="maxGol" value="@maxGol" class="form-control form-control-sm" min="0" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Sıralama</label>
+            <select name="sirala" class="form-select form-select-sm">
+                <option value="" selected="@(string.IsNullOrEmpty(sirala))">Ad (A-Z)</option>
+                <option value="ad_desc" selected="@(sirala == "ad_desc")">Ad (Z-A)</option>
+                <option value="gol_desc" selected="@(sirala == "gol_desc")">Gol Sayısı (En Çok)</option>
+                <option value="asist_desc" selected="@(sirala == "asist_desc")">Asist Sayısı (En Çok)</option>
+            </select>
+        </div>
+        <div class="col-12 d-flex gap-2 justify-content-end mt-2">
+            <button type="submit" class="btn btn-primary btn-sm px-4 rounded-pill">
+                <i class="fa-solid fa-filter me-1"></i> Filtrele / Ara
+            </button>
+            <a asp-action="OyuncuListesi" class="btn btn-outline-secondary btn-sm px-3 rounded-pill">
+                <i class="fa-solid fa-rotate-left me-1"></i> Temizle / Sıfırla
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="card card-custom p-3">
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <i class="fa-solid fa-user-slash text-muted mb-3" style="font-size: 3rem;"></i>
+            <h5 class="fw-bold text-dark">Arama kriterlerinize uygun kayıt bulunamadı.</h5>
+            <p class="text-muted small">Farklı bir filtre seçerek tekrar deneyebilirsiniz.</p>
+            <a asp-action="OyuncuListesi" class="btn btn-outline-primary btn-sm rounded-pill px-4">
+                <i class="fa-solid fa-rotate-left me-1"></i> Filtreyi Temizle
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle text-center mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>No</th>
+                        <th class="text-start">Oyuncu Adı</th>
+                        <th>Mevki</th>
+                        <th>Takımı</th>
+                        <th>Maç</th>
+                        <th>Gol</th>
+                        <th>Asist</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var oyuncu in Model)
+                    {
+                        <tr>
+                            <td><span class="badge bg-dark">#@oyuncu.Formano</span></td>
+                            <td class="text-start fw-semibold">
+                                <a asp-action="OyuncuDetay" asp-route-id="@oyuncu.Id" class="text-decoration-none text-dark">@oyuncu.Ad</a>
+                            </td>
+                            <td><span class="badge bg-secondary">@oyuncu.Mevki</span></td>
+                            <td class="fw-bold text-primary">@(oyuncu.Takim != null ? oyuncu.Takim.Ad : "Takımsız")</td>
+                            <td>@oyuncu.MacSayisi</td>
+                            <td class="fw-bold text-success">@oyuncu.Gol</td>
+                            <td class="fw-bold text-info">@oyuncu.Asist</td>
+                            <td>
+                                <div class="d-flex justify-content-center gap-1">
+                                    <a asp-action="OyuncuDetay" asp-route-id="@oyuncu.Id" class="btn btn-sm btn-outline-info" title="Detay">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </a>
+                                    @if (User.Identity?.IsAuthenticated == true)
+                                    {
+                                        <a asp-action="OyuncuDuzenle" asp-route-id="@oyuncu.Id" class="btn btn-sm btn-outline-warning" title="Düzenle">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </a>
+                                        <form asp-action="OyuncuSil" asp-route-id="@oyuncu.Id" method="post" class="d-inline" onsubmit="return confirm('Bu oyuncuyu çöp kutusuna taşımak (geçici silmek) istediğinize emin misiniz?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Geçici Sil (Soft Delete)">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (toplamSayfa > 1)
+        {
+            <nav class="mt-3">
+                <ul class="pagination pagination-sm justify-content-center mb-0">
+                    @for (int i = 1; i <= toplamSayfa; i++)
+                    {
+                        <li class="page-item @(i == mevcutSayfa ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="OyuncuListesi"
+                               asp-route-arama="@arama"
+                               asp-route-takimId="@seciliTakimId"
+                               asp-route-mevki="@seciliMevki"
+                               asp-route-minGol="@minGol"
+                               asp-route-maxGol="@maxGol"
+                               asp-route-sirala="@sirala"
+                               asp-route-sayfa="@i">@i</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
+</div>
+
+<div class="modal fade" id="modalOyuncuEkle" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="OyuncuEkle" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title">Yeni Oyuncu Ekle</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Ad Soyad</label>
+                        <input type="text" name="Ad" class="form-control" required />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Mevki</label>
+                            <select name="Mevki" class="form-select">
+                                <option value="Kaleci">Kaleci</option>
+                                <option value="Defans">Defans</option>
+                                <option value="Orta Saha">Orta Saha</option>
+                                <option value="Forvet" selected>Forvet</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Forma No</label>
+                            <input type="number" name="Formano" class="form-control" value="10" min="1" max="99" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Takımı</label>
+                        <select name="TakimId" class="form-select">
+                            <option value="">Takımsız</option>
+                            @if (takimlar != null)
+                            {
+                                foreach (var t in takimlar)
+                                {
+                                    <option value="@t.Id">@t.Ad</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary">Ekle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

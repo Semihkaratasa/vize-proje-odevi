@@ -1,0 +1,122 @@
+@model vize_proje_ödevi_20_.Models.CopKutusuViewModel
+@{
+    ViewData["Title"] = "Silinen Kayıtlar / Çöp Kutusu";
+}
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="fa-solid fa-rotate-left me-1"></i> @TempData["Mesaj"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold text-dark mb-0"><i class="fa-solid fa-trash-arrow-up text-secondary me-2"></i>Silinen Kayıtlar / Çöp Kutusu</h2>
+        <p class="text-muted small mb-0">Geçici olarak silinen (Soft Delete) takım ve oyuncu kayıtlarını buradan geri yükleyebilirsiniz.</p>
+    </div>
+    <a asp-action="TakimListesi" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+        <i class="fa-solid fa-arrow-left me-1"></i> Aktif Listeye Dön
+    </a>
+</div>
+
+<!-- Silinen Takımlar -->
+<div class="card card-custom p-3 mb-4">
+    <h5 class="fw-bold text-dark mb-3">
+        <i class="fa-solid fa-shield-halved text-danger me-2"></i>Silinen Takımlar
+        <span class="badge bg-secondary ms-1">@Model.SilinenTakimlar.Count</span>
+    </h5>
+    @if (!Model.SilinenTakimlar.Any())
+    {
+        <div class="text-center text-muted py-4">
+            <i class="fa-solid fa-check-circle text-success fs-3 mb-2 d-block"></i>
+            Çöp kutusunda silinmiş takım kaydı bulunmuyor.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle text-center mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th class="text-start ps-3">Takım Adı</th>
+                        <th>Kaptan</th>
+                        <th>Durum</th>
+                        <th>Silinme Tarihi</th>
+                        <th>İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model.SilinenTakimlar)
+                    {
+                        <tr>
+                            <td class="text-start ps-3 fw-bold">@t.Ad</td>
+                            <td>@t.KaptanKullaniciAdi</td>
+                            <td><span class="badge bg-@(t.Durum?.RozetRengi ?? "secondary")">@(t.Durum?.DurumAdi ?? "Bilinmiyor")</span></td>
+                            <td class="small text-muted">@(t.DeletedAt?.ToString("dd.MM.yyyy HH:mm") ?? "-")</td>
+                            <td>
+                                <form asp-action="TakimGeriYukle" asp-route-id="@t.Id" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-success rounded-pill px-3">
+                                        <i class="fa-solid fa-rotate-left me-1"></i> Geri Yükle
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- Silinen Oyuncular -->
+<div class="card card-custom p-3">
+    <h5 class="fw-bold text-dark mb-3">
+        <i class="fa-solid fa-users-slash text-danger me-2"></i>Silinen Oyuncular
+        <span class="badge bg-secondary ms-1">@Model.SilinenOyuncular.Count</span>
+    </h5>
+    @if (!Model.SilinenOyuncular.Any())
+    {
+        <div class="text-center text-muted py-4">
+            <i class="fa-solid fa-check-circle text-success fs-3 mb-2 d-block"></i>
+            Çöp kutusunda silinmiş oyuncu kaydı bulunmuyor.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle text-center mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th class="text-start ps-3">Oyuncu Adı</th>
+                        <th>Mevki</th>
+                        <th>Takımı</th>
+                        <th>Silinme Tarihi</th>
+                        <th>İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in Model.SilinenOyuncular)
+                    {
+                        <tr>
+                            <td class="text-start ps-3 fw-bold">@o.Ad</td>
+                            <td><span class="badge bg-secondary">@o.Mevki</span></td>
+                            <td>@(o.Takim?.Ad ?? "Takımsız")</td>
+                            <td class="small text-muted">@(o.DeletedAt?.ToString("dd.MM.yyyy HH:mm") ?? "-")</td>
+                            <td>
+                                <form asp-action="OyuncuGeriYukle" asp-route-id="@o.Id" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-success rounded-pill px-3">
+                                        <i class="fa-solid fa-rotate-left me-1"></i> Geri Yükle
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

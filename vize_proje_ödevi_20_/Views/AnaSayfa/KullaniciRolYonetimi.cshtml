@@ -1,0 +1,60 @@
+﻿@model IEnumerable<vize_proje_ödevi_20_.Models.Kullanici>
+@{
+    ViewData["Title"] = "Kullanıcı ve Rol Yönetimi";
+    var roller = ViewBag.Roller as List<vize_proje_ödevi_20_.Models.Rol>;
+}
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success">@TempData["Mesaj"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+
+<h2 class="fw-bold text-dark mb-3"><i class="fa-solid fa-users-gear text-warning me-2"></i>Kullanıcı ve Rol Yönetimi</h2>
+<p class="text-muted small">Sistemde kayıtlı kullanıcılara Admin, Kullanıcı veya Editör rolleri atayabilirsiniz.</p>
+
+<div class="card card-custom p-3">
+    <table class="table table-hover align-middle text-center mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th class="text-start">Ad Soyad</th>
+                <th>Kullanıcı Adı</th>
+                <th>Mevcut Rol</th>
+                <th>Yeni Rol Ata</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var k in Model)
+            {
+                <tr>
+                    <td>@k.Id</td>
+                    <td class="text-start fw-semibold">@k.AdSoyad</td>
+                    <td>@k.KullaniciAdi</td>
+                    <td>
+                        <span class="badge @(k.RolAdi == "Admin" ? "bg-danger" : "bg-primary") px-3 py-2">@k.RolAdi</span>
+                    </td>
+                    <td>
+                        <form asp-action="KullaniciRolGuncelle" method="post" class="d-flex justify-content-center gap-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="kullaniciId" value="@k.Id" />
+                            <select name="yeniRolId" class="form-select form-select-sm" style="width: 150px;">
+                                @if (roller != null)
+                                {
+                                    foreach (var r in roller)
+                                    {
+                                        <option value="@r.Id" selected="@(r.Id == k.RolId)">@r.RolAdi</option>
+                                    }
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-warning">Rolü Güncelle</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

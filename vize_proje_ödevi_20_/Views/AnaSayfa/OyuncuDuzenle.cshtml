@@ -1,0 +1,67 @@
+@model vize_proje_ödevi_20_.Models.Oyuncu
+@{
+    ViewData["Title"] = "Oyuncu Düzenle";
+    var takimlar = ViewBag.Takimlar as List<vize_proje_ödevi_20_.Models.Takim>;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card card-custom p-4">
+            <h4 class="fw-bold mb-3"><i class="fa-solid fa-user-pen text-warning me-2"></i>Oyuncu Bilgilerini Düzenle</h4>
+            <form asp-action="OyuncuGuncelle" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="@Model.Id" />
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Oyuncu Ad Soyad</label>
+                    <input type="text" name="Ad" value="@Model.Ad" class="form-control" required />
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Mevki</label>
+                        <select name="Mevki" class="form-select">
+                            @foreach (var m in new[] { "Kaleci", "Defans", "Orta Saha", "Forvet" })
+                            {
+                                <option value="@m" selected="@(Model.Mevki == m)">@m</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Forma No</label>
+                        <input type="number" name="Formano" value="@Model.Formano" class="form-control" min="1" max="99" />
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Takımı</label>
+                    <select name="TakimId" class="form-select">
+                        <option value="">Takımsız</option>
+                        @if (takimlar != null)
+                        {
+                            foreach (var t in takimlar)
+                            {
+                                <option value="@t.Id" selected="@(t.Id == Model.TakimId)">@t.Ad</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Maç</label>
+                        <input type="number" name="MacSayisi" value="@Model.MacSayisi" class="form-control" min="0" />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Gol</label>
+                        <input type="number" name="Gol" value="@Model.Gol" class="form-control" min="0" />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Asist</label>
+                        <input type="number" name="Asist" value="@Model.Asist" class="form-control" min="0" />
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-warning px-4 rounded-pill">Güncelle</button>
+                    <a asp-action="OyuncuListesi" class="btn btn-outline-secondary px-4 rounded-pill">İptal</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

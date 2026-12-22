@@ -1,0 +1,43 @@
+## Visual Studio / .NET Standart .gitignore
+
+# Derleme çıktıları (Build results)
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio IDE ve kullanıcı dosyaları
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.csproj.user
+
+# NuGet Paketleri
+packages/
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Yüklenen kullanıcı belgeleri (isteğe bağlı, boş klasör korunur)
+wwwroot/Uploads/Documents/*
+!wwwroot/Uploads/Documents/.gitkeep
+
+# İşletim sistemi dosyaları
+.DS_Store
+Thumbs.db
+desktop.ini

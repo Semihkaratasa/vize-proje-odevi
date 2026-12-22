@@ -1,0 +1,134 @@
+﻿@{
+    ViewData["Title"] = "Admin Paneli";
+    var takimlar = ViewBag.Takimlar as List<vize_proje_ödevi_20_.Models.TakimListeViewModel>;
+    var durumlar = ViewBag.Durumlar as List<vize_proje_ödevi_20_.Models.DurumReferans>;
+    var maclar = ViewBag.Maclar as List<vize_proje_ödevi_20_.Models.Mac>;
+    int? seciliDurum = ViewBag.SeciliDurumId;
+}
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="fa-solid fa-circle-check me-1"></i> @TempData["Mesaj"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<h2 class="fw-bold text-danger mb-4"><i class="fa-solid fa-user-shield me-2"></i>Admin Yönetim Paneli</h2>
+
+<div class="card card-custom p-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h4 class="fw-bold text-dark mb-0"><i class="fa-solid fa-clipboard-check text-primary me-2"></i>Takım Başvuruları ve Onay Yönetimi</h4>
+        <form method="get" asp-action="AdminPaneli" class="d-flex gap-2">
+            <select name="durumFiltreId" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">Tümü</option>
+                @if (durumlar != null)
+                {
+                    foreach (var d in durumlar)
+                    {
+                        <option value="@d.Id" selected="@(seciliDurum == d.Id)">@d.DurumAdi</option>
+                    }
+                }
+            </select>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle text-center mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th class="text-start">Takım Adı</th>
+                    <th>Kaptan</th>
+                    <th>Başvuru Tarihi</th>
+                    <th>Mevcut Durum</th>
+                    <th>Durum Değiştir (Onay / Red)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (takimlar != null && takimlar.Any())
+                {
+                    foreach (var t in takimlar)
+                    {
+                        <tr>
+                            <td class="text-start fw-bold">@t.Ad</td>
+                            <td>@t.KaptanKullaniciAdi</td>
+                            <td class="small">@t.BasvuruTarihi.ToString("dd.MM.yyyy")</td>
+                            <td><span class="badge bg-@t.RozetRengi">@t.DurumAdi</span></td>
+                            <td>
+                                <form asp-action="TakimDurumGuncelle" method="post" class="d-flex justify-content-center gap-2">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="takimId" value="@t.Id" />
+                                    <select name="yeniDurumId" class="form-select form-select-sm" style="width: 170px;">
+                                        @if (durumlar != null)
+                                        {
+                                            foreach (var d in durumlar)
+                                            {
+                                                <option value="@d.Id" selected="@(d.Id == t.DurumId)">@d.DurumAdi</option>
+                                            }
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-success">Kaydet</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="5" class="text-muted py-3">Kayıt bulunamadı.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card card-custom p-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h4 class="fw-bold text-dark mb-0"><i class="fa-solid fa-futbol text-success me-2"></i>Maç Skorlarını Gir / Güncelle</h4>
+        <form asp-action="FiksturOlustur" method="post" onsubmit="return confirm('Mevcut fikstür sıfırlanıp onaylı takımlarla yeniden oluşturulacak. Devam edilsin mi?');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-warning btn-sm rounded-pill px-3">
+                <i class="fa-solid fa-rotate me-1"></i> Onaylı Takımlarla Fikstür Oluştur
+            </button>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle text-center mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Ev Sahibi</th>
+                    <th>Skor</th>
+                    <th>Deplasman</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (maclar == null || !maclar.Any())
+                {
+                    <tr><td colspan="4" class="text-muted py-3">Henüz fikstür oluşturulmadı.</td></tr>
+                }
+                else
+                {
+                    foreach (var mac in maclar)
+                    {
+                        <tr>
+                            <td class="fw-bold text-end pe-3">@mac.EvSahibiTakimAdi</td>
+                            <td>
+                                <form asp-action="MacSkorGuncelle" method="post" id="skorForm-@mac.Id" class="d-flex justify-content-center align-items-center gap-2">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="macId" value="@mac.Id" />
+                                    <input type="number" name="evSkor" value="@mac.EvSahibiSkor" class="form-control form-control-sm text-center" style="width: 65px;" min="0" required />
+                                    <span>-</span>
+                                    <input type="number" name="depSkor" value="@mac.DeplasmanSkor" class="form-control form-control-sm text-center" style="width: 65px;" min="0" required />
+                                </form>
+                            </td>
+                            <td class="fw-bold text-start ps-3">@mac.DeplasmanTakimAdi</td>
+                            <td>
+                                <button type="submit" form="skorForm-@mac.Id" class="btn btn-sm btn-primary">Skoru Kaydet</button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

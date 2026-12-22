@@ -1,0 +1,240 @@
+﻿@model vize_proje_ödevi_20_.Models.DashboardViewModel
+@{
+    ViewData["Title"] = "Ana Sayfa - Dashboard";
+}
+
+<!-- Hero / Üst Tanıtım Alanı -->
+<div class="hero-section p-4 p-md-5 mb-4 shadow">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge bg-light text-dark rounded-pill px-3 py-2 mb-3 fw-semibold">
+                <i class="fa-solid fa-futbol text-success me-1"></i> ASP.NET Core MVC Lig Yönetim Platformu
+            </span>
+            <h1 class="display-6 fw-bold mb-3">Halı Saha Lig, Başvuru ve Fikstür Yönetim Sistemi</h1>
+            <p class="lead mb-4 opacity-75">
+                Takım başvurularını yönetin, admin onay süreçlerini takip edin, lisans belgelerinizi güvenle yükleyin,
+                oyuncu kadrolarını filtreleyin ve güncel puan durumunu Excel veya PDF olarak tek tıkla dışa aktarın.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-controller="AnaSayfa" asp-action="TakimListesi" class="btn btn-warning btn-lg rounded-pill px-4 fw-semibold">
+                    <i class="fa-solid fa-trophy me-2"></i>Takım &amp; Puan Tablosuna Git
+                </a>
+                <a asp-controller="AnaSayfa" asp-action="OyuncuListesi" class="btn btn-outline-light btn-lg rounded-pill px-4">
+                    <i class="fa-solid fa-users me-2"></i>Oyuncu Kadroları
+                </a>
+                @if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a asp-controller="Kimlik" asp-action="GirisYap" class="btn btn-dark btn-lg rounded-pill px-4">
+                        <i class="fa-solid fa-right-to-bracket me-2"></i>Giriş Yap
+                    </a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-4 text-center d-none d-lg-block">
+            <i class="fa-solid fa-trophy" style="font-size: 7rem; opacity: 0.25;"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Dinamik Özet İstatistik Kartları -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card card-custom stat-card p-3 text-center h-100">
+            <div class="text-primary fs-2 mb-1"><i class="fa-solid fa-shield-halved"></i></div>
+            <div class="fs-3 fw-bold text-dark">@Model.ToplamTakimSayisi</div>
+            <div class="text-muted small">Aktif Takım</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card card-custom stat-card p-3 text-center h-100">
+            <div class="text-success fs-2 mb-1"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="fs-3 fw-bold text-success">@Model.OnayliTakimSayisi</div>
+            <div class="text-muted small">Onaylı Takım</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card card-custom stat-card p-3 text-center h-100">
+            <div class="text-warning fs-2 mb-1"><i class="fa-solid fa-hourglass-half"></i></div>
+            <div class="fs-3 fw-bold text-warning">@Model.BekleyenTakimSayisi</div>
+            <div class="text-muted small">Onay Bekleyen</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card card-custom stat-card p-3 text-center h-100">
+            <div class="text-info fs-2 mb-1"><i class="fa-solid fa-users"></i></div>
+            <div class="fs-3 fw-bold text-dark">@Model.ToplamOyuncuSayisi</div>
+            <div class="text-muted small">Kayıtlı Oyuncu</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card card-custom stat-card p-3 text-center h-100">
+            <div class="text-danger fs-2 mb-1"><i class="fa-solid fa-calendar-check"></i></div>
+            <div class="fs-3 fw-bold text-dark">@Model.OynananMacSayisi / @Model.ToplamMacSayisi</div>
+            <div class="text-muted small">Oynanan Maç</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card card-custom stat-card p-3 text-center h-100">
+            <div class="text-secondary fs-2 mb-1"><i class="fa-solid fa-trash-can"></i></div>
+            <div class="fs-3 fw-bold text-secondary">@Model.SilinenKayitSayisi</div>
+            <div class="text-muted small">Çöp Kutusu</div>
+        </div>
+    </div>
+</div>
+
+<!-- Hızlı Erişim / Modül Yönlendirme Kartları -->
+<h4 class="fw-bold text-dark mb-3"><i class="fa-solid fa-grip text-success me-2"></i>Sistem Modülleri</h4>
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card card-custom stat-card p-3 h-100 d-flex flex-column">
+            <div class="d-flex align-items-center mb-2">
+                <span class="badge bg-warning bg-opacity-25 text-warning p-2 rounded-3 me-2 fs-5">
+                    <i class="fa-solid fa-trophy"></i>
+                </span>
+                <h5 class="fw-bold mb-0">Takımlar &amp; Puan</h5>
+            </div>
+            <p class="text-muted small flex-grow-1">
+                Takım başvurularını çoklu filtrelerle arayın, onaylı takımlara lisans belgesi yükleyin ve Excel/PDF raporları alın.
+            </p>
+            <div class="d-flex gap-2">
+                <a asp-controller="AnaSayfa" asp-action="TakimListesi" class="btn btn-primary btn-sm rounded-pill flex-grow-1">Listeye Git</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card card-custom stat-card p-3 h-100 d-flex flex-column">
+            <div class="d-flex align-items-center mb-2">
+                <span class="badge bg-info bg-opacity-25 text-info p-2 rounded-3 me-2 fs-5">
+                    <i class="fa-solid fa-users"></i>
+                </span>
+                <h5 class="fw-bold mb-0">Oyuncu Kadrosu</h5>
+            </div>
+            <p class="text-muted small flex-grow-1">
+                Oyuncuları takım, mevki ve gol aralığına göre filtreleyin; yeni oyuncu ekleyin veya mevcut kadroları düzenleyin.
+            </p>
+            <div class="d-flex gap-2">
+                <a asp-controller="AnaSayfa" asp-action="OyuncuListesi" class="btn btn-info text-white btn-sm rounded-pill flex-grow-1">Kadroları Gör</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card card-custom stat-card p-3 h-100 d-flex flex-column">
+            <div class="d-flex align-items-center mb-2">
+                <span class="badge bg-primary bg-opacity-25 text-primary p-2 rounded-3 me-2 fs-5">
+                    <i class="fa-solid fa-calendar-days"></i>
+                </span>
+                <h5 class="fw-bold mb-0">Fikstür &amp; Maçlar</h5>
+            </div>
+            <p class="text-muted small flex-grow-1">
+                Oynanan ve yaklaşan karşılaşmaları takip edin, takım adına veya maç durumuna göre anlık filtreleme yapın.
+            </p>
+            <div class="d-flex gap-2">
+                <a asp-controller="AnaSayfa" asp-action="Fikstur" class="btn btn-outline-primary btn-sm rounded-pill flex-grow-1">Fikstüre Git</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card card-custom stat-card p-3 h-100 d-flex flex-column">
+            <div class="d-flex align-items-center mb-2">
+                <span class="badge bg-secondary bg-opacity-25 text-secondary p-2 rounded-3 me-2 fs-5">
+                    <i class="fa-solid fa-trash-arrow-up"></i>
+                </span>
+                <h5 class="fw-bold mb-0">Çöp Kutusu (Soft Delete)</h5>
+            </div>
+            <p class="text-muted small flex-grow-1">
+                Geçici olarak silinen takım ve oyuncu kayıtlarını görüntüleyin, tek tıkla geri yükleyerek (Restore) listeye döndürün.
+            </p>
+            <div class="d-flex gap-2">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="AnaSayfa" asp-action="CopKutusu" class="btn btn-secondary btn-sm rounded-pill flex-grow-1">Çöp Kutusunu Aç</a>
+                }
+                else
+                {
+                    <a asp-controller="Kimlik" asp-action="GirisYap" class="btn btn-outline-secondary btn-sm rounded-pill flex-grow-1">Giriş Yapın</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dinamik Canlı Özet Tabloları -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card card-custom p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="fa-solid fa-ranking-star text-warning me-2"></i>Liderlik Tablosu (İlk 5)</h5>
+                <a asp-controller="AnaSayfa" asp-action="TakimListesi" class="btn btn-sm btn-link text-decoration-none">Tümünü Gör &rarr;</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-start">Takım</th>
+                            <th>O</th>
+                            <th>G / B / M</th>
+                            <th class="text-success">Puan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.LiderlikTablosu.Any())
+                        {
+                            <tr><td colspan="4" class="text-muted py-3">Henüz onaylı takım bulunmuyor.</td></tr>
+                        }
+                        @foreach (var t in Model.LiderlikTablosu)
+                        {
+                            <tr>
+                                <td class="text-start fw-semibold">
+                                    <a asp-controller="AnaSayfa" asp-action="TakimDetay" asp-route-id="@t.Id" class="text-decoration-none text-dark">@t.Ad</a>
+                                </td>
+                                <td>@t.Oynanan</td>
+                                <td class="small">@t.Galibiyet / @t.Beraberlik / @t.Maglubiyet</td>
+                                <td class="fw-bold text-success">@t.Puan</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card card-custom p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Son Eklenen 5 Takım Başvurusu</h5>
+                <a asp-controller="AnaSayfa" asp-action="TakimListesi" class="btn btn-sm btn-link text-decoration-none">Tümünü Gör &rarr;</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-start">Takım Adı</th>
+                            <th>Tarih</th>
+                            <th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.SonEklenenTakimlar.Any())
+                        {
+                            <tr><td colspan="3" class="text-muted py-3">Henüz takım başvurusu bulunmuyor.</td></tr>
+                        }
+                        @foreach (var t in Model.SonEklenenTakimlar)
+                        {
+                            <tr>
+                                <td class="text-start fw-semibold">
+                                    <a asp-controller="AnaSayfa" asp-action="TakimDetay" asp-route-id="@t.Id" class="text-decoration-none text-dark">@t.Ad</a>
+                                    <div class="small text-muted fw-normal">@t.KaptanKullaniciAdi</div>
+                                </td>
+                                <td class="small">@t.BasvuruTarihi.ToString("dd.MM.yyyy")</td>
+                                <td><span class="badge bg-@t.RozetRengi">@t.DurumAdi</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
