@@ -37,6 +37,12 @@
     </div>
 
     <div class="d-flex flex-wrap gap-2">
+        <a asp-action="PuanDurumuPdfIndir" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+            <i class="fa-solid fa-file-pdf me-1"></i> Puan Durumu PDF
+        </a>
+        <a asp-action="OyuncularPdfIndir" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+            <i class="fa-solid fa-users me-1"></i> Oyuncu Listesi PDF
+        </a>
         @if (User.IsInRole("Admin"))
         {
             <a asp-action="ExcelIndir"
@@ -59,7 +65,7 @@
                asp-route-maxPuan="@maxPuan"
                asp-route-sirala="@sirala"
                class="btn btn-danger btn-sm rounded-pill px-3">
-                <i class="fa-solid fa-file-pdf me-1"></i> PDF Raporu
+                <i class="fa-solid fa-file-pdf me-1"></i> Admin Raporu PDF
             </a>
         }
         @if (User.Identity?.IsAuthenticated == true)
@@ -171,6 +177,12 @@
                             <td class="small">@takim.BasvuruTarihi.ToString("dd.MM.yyyy")</td>
                             <td>
                                 <span class="badge bg-@takim.RozetRengi px-3 py-2">@takim.DurumAdi</span>
+                                @if (takim.DurumId == 4 && !string.IsNullOrWhiteSpace(takim.RedNedeni))
+                                {
+                                    <div class="small text-danger mt-1" style="max-width: 220px; margin: 0 auto;">
+                                        <i class="fa-solid fa-circle-exclamation me-1"></i><strong>Red Nedeni:</strong> @takim.RedNedeni
+                                    </div>
+                                }
                             </td>
                             <td>
                                 <span class="badge bg-secondary">@takim.YuklenenBelgeSayisi Dosya</span>
@@ -195,6 +207,7 @@
                                     </a>
                                     @if (User.Identity?.IsAuthenticated == true)
                                     {
+                                        bool duzenlemeYetkisi = User.IsInRole("Admin") || string.Equals(takim.KaptanKullaniciAdi, User.Identity?.Name, StringComparison.OrdinalIgnoreCase);
                                         @if (takim.DurumId == 3)
                                         {
                                             <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalBelge-@takim.Id" title="Belge Yükle">
@@ -207,9 +220,12 @@
                                                 <i class="fa-solid fa-lock"></i>
                                             </button>
                                         }
-                                        <a asp-action="TakimDuzenle" asp-route-id="@takim.Id" class="btn btn-sm btn-outline-warning" title="Düzenle">
-                                            <i class="fa-solid fa-pen"></i>
-                                        </a>
+                                        @if (duzenlemeYetkisi)
+                                        {
+                                            <a asp-action="TakimDuzenle" asp-route-id="@takim.Id" class="btn btn-sm btn-outline-warning" title="Başvuruyu / Takımı Güncelle">
+                                                <i class="fa-solid fa-pen"></i>
+                                            </a>
+                                        }
                                         <form asp-action="TakimSil" asp-route-id="@takim.Id" method="post" class="d-inline" onsubmit="return confirm('Bu takımı çöp kutusuna taşımak (geçici silmek) istediğinize emin misiniz?');">
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="btn btn-sm btn-outline-danger" title="Geçici Sil (Soft Delete)">
@@ -280,19 +296,28 @@
 <div class="modal fade" id="modalTakimEkle" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form asp-action="TakimEkle" method="post">
+            <form asp-action="TakimEkle" method="post" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
                 <div class="modal-header">
-                    <h5 class="modal-title">Yeni Takım Başvurusu</h5>
+                    <h5 class="modal-title"><i class="fa-solid fa-shield-halved text-primary me-2"></i>Yeni Takım Başvurusu</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Takım Adı</label>
+                        <label class="form-label fw-semibold">Takım Adı</label>
                         <input type="text" name="takimAd" class="form-control" required placeholder="Örn: Ege Yıldızları" />
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Başvuru Açıklaması (İsteğe Bağlı)</label>
+                        <textarea name="aciklama" class="form-control" rows="2" placeholder="Takımınız hakkında kısa bilgi..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Başvuru Belgesi / Dosyası (İsteğe Bağlı)</label>
+                        <input type="file" name="basvuruDosyasi" class="form-control" accept=".pdf,.docx,.xlsx,.jpg,.png,.txt,.zip" />
+                        <div class="form-text">Desteklenen formatlar: <b>.pdf, .docx, .xlsx, .jpg, .png, .txt, .zip</b> (Maks. 5 MB)</div>
+                    </div>
                     <p class="small text-muted mb-0">
-                        <i class="fa-solid fa-circle-info me-1"></i> Yeni başvurular varsayılan olarak <strong>Beklemede</strong> durumuna alınır.
+                        <i class="fa-solid fa-circle-info me-1"></i> Yeni başvurular varsayılan olarak <strong>Beklemede</strong> durumuna alınır ve sonradan güncellenebilir.
                     </p>
                 </div>
                 <div class="modal-footer">

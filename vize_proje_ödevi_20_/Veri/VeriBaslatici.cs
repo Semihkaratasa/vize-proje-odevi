@@ -10,6 +10,14 @@ namespace vize_proje_ödevi_20_.Veri
         {
             db.Database.EnsureCreated();
 
+            // Mevcut veritabanında yeni sütunlar yoksa otomatik ekle (RedNedeni, Aciklama)
+            db.Database.ExecuteSqlRaw(@"
+                IF COL_LENGTH('Takimlar', 'RedNedeni') IS NULL
+                    ALTER TABLE [Takimlar] ADD [RedNedeni] nvarchar(500) NULL;
+                IF COL_LENGTH('Takimlar', 'Aciklama') IS NULL
+                    ALTER TABLE [Takimlar] ADD [Aciklama] nvarchar(500) NULL;
+            ");
+
             if (!db.Roller.Any())
             {
                 db.Roller.AddRange(
@@ -66,9 +74,9 @@ namespace vize_proje_ödevi_20_.Veri
                     new Takim { Ad = "Eyüpspor", KaptanKullaniciAdi = "caner", BasvuruTarihi = DateTime.Now.AddDays(-8), DurumId = onaylandi },
                     new Takim { Ad = "Antalyaspor", KaptanKullaniciAdi = "ahmet", BasvuruTarihi = DateTime.Now.AddDays(-7), DurumId = beklemede },
                     new Takim { Ad = "Konyaspor", KaptanKullaniciAdi = "mehmet", BasvuruTarihi = DateTime.Now.AddDays(-5), DurumId = inceleniyor },
-                    new Takim { Ad = "Sivasspor", KaptanKullaniciAdi = "caner", BasvuruTarihi = DateTime.Now.AddDays(-4), DurumId = reddedildi },
+                    new Takim { Ad = "Sivasspor", KaptanKullaniciAdi = "caner", BasvuruTarihi = DateTime.Now.AddDays(-4), DurumId = reddedildi, RedNedeni = "Eksik oyuncu sağlık raporu ve takım lisans belgesi." },
                     new Takim { Ad = "Alanyaspor", KaptanKullaniciAdi = "ahmet", BasvuruTarihi = DateTime.Now.AddDays(-2), DurumId = beklemede },
-                    new Takim { Ad = "Kayserispor", KaptanKullaniciAdi = "caner", BasvuruTarihi = DateTime.Now.AddDays(-1), DurumId = reddedildi }
+                    new Takim { Ad = "Kayserispor", KaptanKullaniciAdi = "caner", BasvuruTarihi = DateTime.Now.AddDays(-1), DurumId = reddedildi, RedNedeni = "Kadroda minimum 7 aktif oyuncu şartı sağlanmadı." }
                 };
 
                 db.Takimlar.AddRange(takimlar);

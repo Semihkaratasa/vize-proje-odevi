@@ -1,29 +1,92 @@
 @model vize_proje_ödevi_20_.Models.Takim
 @{
-    ViewData["Title"] = "Takım Düzenle";
+    ViewData["Title"] = "Takım / Başvuru Güncelle";
 }
 
 <div class="row justify-content-center">
-    <div class="col-md-6">
+    <div class="col-lg-7">
         <div class="card card-custom p-4">
-            <h4 class="fw-bold mb-3"><i class="fa-solid fa-pen-to-square text-warning me-2"></i>Takım Bilgilerini Düzenle</h4>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold mb-0"><i class="fa-solid fa-pen-to-square text-warning me-2"></i>Takım / Başvuru Bilgilerini Güncelle</h4>
+                <span class="badge bg-@(Model.Durum?.RozetRengi ?? "secondary") px-3 py-2">@(Model.Durum?.DurumAdi ?? "Bilinmiyor")</span>
+            </div>
+
             @if (TempData["Hata"] != null)
             {
-                <div class="alert alert-danger small">@TempData["Hata"]</div>
+                <div class="alert alert-danger small">
+                    <i class="fa-solid fa-triangle-exclamation me-1"></i> @TempData["Hata"]
+                </div>
             }
-            <form asp-action="TakimDuzenle" method="post">
+
+            @if (Model.DurumId == 4 && !string.IsNullOrWhiteSpace(Model.RedNedeni))
+            {
+                <div class="alert alert-danger">
+                    <div class="fw-bold mb-1"><i class="fa-solid fa-circle-xmark me-1"></i>Başvurunuz Reddedildi</div>
+                    <div class="small"><strong>Red Nedeni:</strong> @Model.RedNedeni</div>
+                    <div class="small mt-1 text-muted">Eksiklikleri giderip aşağıdan başvurunuzu güncelleyerek tekrar Admin onayına gönderebilirsiniz.</div>
+                </div>
+            }
+
+            <form asp-action="TakimDuzenle" method="post" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="id" value="@Model.Id" />
+
                 <div class="mb-3">
                     <label class="form-label fw-semibold">Takım Adı</label>
                     <input type="text" name="ad" value="@Model.Ad" class="form-control" required />
                 </div>
+
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Kaptan Kullanıcı Adı</label>
+                        <input type="text" name="kaptanKullaniciAdi" value="@Model.KaptanKullaniciAdi" class="form-control" required />
+                    </div>
+                }
+
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">Kaptan Kullanıcı Adı</label>
-                    <input type="text" name="kaptanKullaniciAdi" value="@Model.KaptanKullaniciAdi" class="form-control" required />
+                    <label class="form-label fw-semibold">Başvuru / Takım Açıklaması</label>
+                    <textarea name="aciklama" class="form-control" rows="3" placeholder="Takımınız veya başvurunuz hakkında ek bilgi yazabilirsiniz...">@Model.Aciklama</textarea>
                 </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Başvuru Dosyası / Belge Ekle (İsteğe Bağlı)</label>
+                    <input type="file" name="basvuruDosyasi" class="form-control" accept=".pdf,.docx,.xlsx,.jpg,.png,.txt,.zip" />
+                    <div class="form-text">İzin verilen formatlar: <b>.pdf, .docx, .xlsx, .jpg, .png, .txt, .zip</b> (Maksimum 5 MB)</div>
+                </div>
+
+                @if (Model.Belgeler.Any())
+                {
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-muted">Mevcut Yüklenen Belgeler (@Model.Belgeler.Count)</label>
+                        <ul class="list-group list-group-flush small border rounded">
+                            @foreach (var b in Model.Belgeler)
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <a href="@b.KayitliDosyaYolu" target="_blank" class="text-decoration-none">
+                                        <i class="fa-solid fa-paperclip me-1"></i> @b.OrijinalDosyaAdi
+                                    </a>
+                                    <span class="text-muted">@b.YuklenmeTarihi.ToString("dd.MM.yyyy HH:mm")</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                @if (Model.DurumId == 4)
+                {
+                    <div class="form-check mb-3 p-3 bg-light rounded border">
+                        <input class="form-check-input ms-0 me-2" type="checkbox" name="tekrarOnayaGonder" value="true" id="chkTekrarOnay" checked />
+                        <label class="form-check-label fw-semibold text-primary" for="chkTekrarOnay">
+                            Güncelleme sonrası başvuruyu tekrar Admin onayına ("Beklemede") gönder
+                        </label>
+                    </div>
+                }
+
                 <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-warning px-4 rounded-pill">Güncelle</button>
+                    <button type="submit" class="btn btn-warning px-4 rounded-pill fw-semibold">
+                        <i class="fa-solid fa-floppy-disk me-1"></i> Değişiklikleri Kaydet
+                    </button>
                     <a asp-action="TakimListesi" class="btn btn-outline-secondary px-4 rounded-pill">İptal</a>
                 </div>
             </form>

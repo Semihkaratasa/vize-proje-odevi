@@ -1,27 +1,147 @@
 ﻿@{
-    ViewData["Title"] = "Admin Paneli";
+    bool adminMi = User.IsInRole("Admin");
+    ViewData["Title"] = adminMi ? "Admin Yönetim Paneli" : "Moderatör (Editör) Paneli";
     var takimlar = ViewBag.Takimlar as List<vize_proje_ödevi_20_.Models.TakimListeViewModel>;
     var durumlar = ViewBag.Durumlar as List<vize_proje_ödevi_20_.Models.DurumReferans>;
     var maclar = ViewBag.Maclar as List<vize_proje_ödevi_20_.Models.Mac>;
+    var onayliTakimlar = ViewBag.OnayliTakimlar as List<vize_proje_ödevi_20_.Models.Takim>;
     int? seciliDurum = ViewBag.SeciliDurumId;
+    int bekleyenSayisi = ViewBag.BekleyenSayisi ?? 0;
+    int onayliSayisi = ViewBag.OnayliSayisi ?? 0;
+    int reddedilenSayisi = ViewBag.ReddedilenSayisi ?? 0;
+    int kullaniciSayisi = ViewBag.KullaniciSayisi ?? 0;
+    int silinenSayisi = ViewBag.SilinenSayisi ?? 0;
 }
 
 @if (TempData["Mesaj"] != null)
 {
-    <div class="alert alert-success alert-dismissible fade show">
-        <i class="fa-solid fa-circle-check me-1"></i> @TempData["Mesaj"]
+    <div class="alert alert-success alert-dismissible fade show shadow-sm border-0">
+        <i class="fa-solid fa-circle-check me-2"></i>@TempData["Mesaj"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0">
+        <i class="fa-solid fa-triangle-exclamation me-2"></i>@TempData["Hata"]
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 }
 
-<h2 class="fw-bold text-danger mb-4"><i class="fa-solid fa-user-shield me-2"></i>Admin Yönetim Paneli</h2>
+<!-- Üst Başlık ve Hızlı Araçlar -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        @if (adminMi)
+        {
+            <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3 py-1 mb-2 fw-semibold">
+                <i class="fa-solid fa-crown me-1"></i> Tam Yetkili Sistem Yöneticisi
+            </span>
+            <h2 class="fw-bold text-dark mb-0"><i class="fa-solid fa-user-shield text-danger me-2"></i>Admin Yönetim Paneli</h2>
+            <p class="text-muted small mb-0">Başvuruları onaylayın, yeni karşılaşmalar oluşturun, fikstür ve kullanıcı rollerini yönetin.</p>
+        }
+        else
+        {
+            <span class="badge bg-info bg-opacity-10 text-info rounded-pill px-3 py-1 mb-2 fw-semibold">
+                <i class="fa-solid fa-user-check me-1"></i> Moderatör (Editör) Yetkisi
+            </span>
+            <h2 class="fw-bold text-dark mb-0"><i class="fa-solid fa-clipboard-check text-info me-2"></i>Moderatör Başvuru İnceleme Paneli</h2>
+            <p class="text-muted small mb-0">Gelen takım başvurularını inceleyip onaylayabilir veya red nedeni belirterek reddedebilirsiniz.</p>
+        }
+    </div>
 
-<div class="card card-custom p-3 mb-4">
+    @if (adminMi)
+    {
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="KullaniciRolYonetimi" class="btn btn-warning btn-sm rounded-pill px-3 fw-semibold">
+                <i class="fa-solid fa-users-gear me-1"></i> Rol Yönetimi (@kullaniciSayisi)
+            </a>
+            <a asp-action="CopKutusu" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="fa-solid fa-trash-arrow-up me-1"></i> Çöp Kutusu (@silinenSayisi)
+            </a>
+            <a asp-action="ExcelIndir" class="btn btn-success btn-sm rounded-pill px-3">
+                <i class="fa-solid fa-file-excel me-1"></i> Excel
+            </a>
+            <a asp-action="PdfRaporIndir" class="btn btn-danger btn-sm rounded-pill px-3">
+                <i class="fa-solid fa-file-pdf me-1"></i> Admin PDF
+            </a>
+        </div>
+    }
+</div>
+
+@if (!adminMi)
+{
+    <div class="alert alert-info border-0 shadow-sm d-flex align-items-center gap-3 mb-4">
+        <i class="fa-solid fa-circle-info fs-4"></i>
+        <div class="small">
+            <strong>Kısıtlı Moderatör Yetkisi:</strong> Takım başvurularını onaylayabilir veya reddedebilirsiniz.
+            Kullanıcı rolleri, yeni karşılaşma oluşturma ve fikstür yönetimi güvenlik gereği yalnızca <strong>Admin</strong> yetkisindedir.
+        </div>
+    </div>
+}
+
+<!-- Özet İstatistik Şeridi -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card card-custom p-3 d-flex flex-row align-items-center gap-3">
+            <div class="icon-box bg-warning bg-opacity-10 text-warning"><i class="fa-solid fa-hourglass-half"></i></div>
+            <div>
+                <div class="fs-4 fw-bold text-dark lh-1">@bekleyenSayisi</div>
+                <div class="small text-muted">Bekleyen Başvuru</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card card-custom p-3 d-flex flex-row align-items-center gap-3">
+            <div class="icon-box bg-success bg-opacity-10 text-success"><i class="fa-solid fa-circle-check"></i></div>
+            <div>
+                <div class="fs-4 fw-bold text-success lh-1">@onayliSayisi</div>
+                <div class="small text-muted">Onaylı Takım</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card card-custom p-3 d-flex flex-row align-items-center gap-3">
+            <div class="icon-box bg-danger bg-opacity-10 text-danger"><i class="fa-solid fa-circle-xmark"></i></div>
+            <div>
+                <div class="fs-4 fw-bold text-danger lh-1">@reddedilenSayisi</div>
+                <div class="small text-muted">Reddedilen</div>
+            </div>
+        </div>
+    </div>
+    @if (adminMi)
+    {
+        <div class="col-6 col-md-3">
+            <div class="card card-custom p-3 d-flex flex-row align-items-center gap-3">
+                <div class="icon-box bg-primary bg-opacity-10 text-primary"><i class="fa-solid fa-futbol"></i></div>
+                <div>
+                    <div class="fs-4 fw-bold text-primary lh-1">@(maclar?.Count ?? 0)</div>
+                    <div class="small text-muted">Toplam Karşılaşma</div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="col-6 col-md-3">
+            <div class="card card-custom p-3 d-flex flex-row align-items-center gap-3">
+                <div class="icon-box bg-info bg-opacity-10 text-info"><i class="fa-solid fa-shield-halved"></i></div>
+                <div>
+                    <div class="fs-4 fw-bold text-info lh-1">@(takimlar?.Count ?? 0)</div>
+                    <div class="small text-muted">Listelenen Başvuru</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- 1. TAKIM BAŞVURULARI ONAY / RED (ADMIN + EDİTÖR) -->
+<div class="card card-custom p-4 mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-        <h4 class="fw-bold text-dark mb-0"><i class="fa-solid fa-clipboard-check text-primary me-2"></i>Takım Başvuruları ve Onay Yönetimi</h4>
-        <form method="get" asp-action="AdminPaneli" class="d-flex gap-2">
-            <select name="durumFiltreId" class="form-select form-select-sm" onchange="this.form.submit()">
-                <option value="">Tümü</option>
+        <h5 class="fw-bold text-dark mb-0"><i class="fa-solid fa-clipboard-check text-primary me-2"></i>Takım Başvuruları ve Onay Yönetimi</h5>
+        <form method="get" asp-action="AdminPaneli" class="d-flex gap-2 align-items-center">
+            <label class="small text-muted fw-semibold mb-0">Durum:</label>
+            <select name="durumFiltreId" class="form-select form-select-sm rounded-pill px-3" onchange="this.form.submit()">
+                <option value="">Tüm Başvurular</option>
                 @if (durumlar != null)
                 {
                     foreach (var d in durumlar)
@@ -34,13 +154,13 @@
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle text-center mb-0">
-            <thead class="table-dark">
+            <thead class="table-modern-head">
                 <tr>
-                    <th class="text-start">Takım Adı</th>
+                    <th class="text-start ps-3">Takım Adı</th>
                     <th>Kaptan</th>
                     <th>Başvuru Tarihi</th>
                     <th>Mevcut Durum</th>
-                    <th>Durum Değiştir (Onay / Red)</th>
+                    <th style="min-width: 340px;">Durum Değiştir (Onay / Red)</th>
                 </tr>
             </thead>
             <tbody>
@@ -48,25 +168,53 @@
                 {
                     foreach (var t in takimlar)
                     {
+                        bool reddedildiMi = t.DurumId == 4;
                         <tr>
-                            <td class="text-start fw-bold">@t.Ad</td>
+                            <td class="text-start ps-3 fw-bold">
+                                <a asp-action="TakimDetay" asp-route-id="@t.Id" class="text-decoration-none text-dark">@t.Ad</a>
+                                @if (!string.IsNullOrWhiteSpace(t.Aciklama))
+                                {
+                                    <div class="small text-muted fw-normal">@t.Aciklama</div>
+                                }
+                            </td>
                             <td>@t.KaptanKullaniciAdi</td>
-                            <td class="small">@t.BasvuruTarihi.ToString("dd.MM.yyyy")</td>
-                            <td><span class="badge bg-@t.RozetRengi">@t.DurumAdi</span></td>
+                            <td class="small text-muted">@t.BasvuruTarihi.ToString("dd.MM.yyyy")</td>
                             <td>
-                                <form asp-action="TakimDurumGuncelle" method="post" class="d-flex justify-content-center gap-2">
+                                <span class="badge rounded-pill bg-@t.RozetRengi px-3 py-2">@t.DurumAdi</span>
+                                @if (!string.IsNullOrWhiteSpace(t.RedNedeni))
+                                {
+                                    <div class="small text-danger mt-1 text-start">
+                                        <i class="fa-solid fa-circle-exclamation me-1"></i>@t.RedNedeni
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                <form asp-action="TakimDurumGuncelle" method="post" class="d-flex flex-column gap-2 align-items-center">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="takimId" value="@t.Id" />
-                                    <select name="yeniDurumId" class="form-select form-select-sm" style="width: 170px;">
-                                        @if (durumlar != null)
-                                        {
-                                            foreach (var d in durumlar)
+                                    <div class="d-flex justify-content-center gap-2 w-100">
+                                        <select name="yeniDurumId"
+                                                class="form-select form-select-sm durum-secici rounded-pill"
+                                                data-hedef="redNedeniKutusu-@t.Id"
+                                                style="max-width: 170px;">
+                                            @if (durumlar != null)
                                             {
-                                                <option value="@d.Id" selected="@(d.Id == t.DurumId)">@d.DurumAdi</option>
+                                                foreach (var d in durumlar)
+                                                {
+                                                    <option value="@d.Id" selected="@(d.Id == t.DurumId)">@d.DurumAdi</option>
+                                                }
                                             }
-                                        }
-                                    </select>
-                                    <button type="submit" class="btn btn-sm btn-success">Kaydet</button>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-success rounded-pill px-3">Kaydet</button>
+                                    </div>
+                                    <div id="redNedeniKutusu-@t.Id" class="w-100 @(reddedildiMi ? "" : "d-none")">
+                                        <input type="text"
+                                               name="redNedeni"
+                                               value="@t.RedNedeni"
+                                               class="form-control form-control-sm border-danger"
+                                               placeholder="Red nedeni açıklaması (Zorunlu)..."
+                                               @(reddedildiMi ? "required" : "") />
+                                    </div>
                                 </form>
                             </td>
                         </tr>
@@ -74,61 +222,150 @@
                 }
                 else
                 {
-                    <tr><td colspan="5" class="text-muted py-3">Kayıt bulunamadı.</td></tr>
+                    <tr><td colspan="5" class="text-muted py-4">Kayıt bulunamadı.</td></tr>
                 }
             </tbody>
         </table>
     </div>
 </div>
 
-<div class="card card-custom p-3">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-        <h4 class="fw-bold text-dark mb-0"><i class="fa-solid fa-futbol text-success me-2"></i>Maç Skorlarını Gir / Güncelle</h4>
-        <form asp-action="FiksturOlustur" method="post" onsubmit="return confirm('Mevcut fikstür sıfırlanıp onaylı takımlarla yeniden oluşturulacak. Devam edilsin mi?');">
+<!-- 2. YALNIZCA ADMIN: YENİ KARŞILAŞMA OLUŞTURMA VE FİKSTÜR / SKOR YÖNETİMİ -->
+@if (adminMi)
+{
+    <div class="card card-custom p-4 mb-4">
+        <h5 class="fw-bold text-dark mb-3"><i class="fa-solid fa-plus-circle text-success me-2"></i>Yeni Karşılaşma (Maç) Oluştur</h5>
+        <form asp-action="MacEkle" method="post" class="row g-2 align-items-end">
             @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-warning btn-sm rounded-pill px-3">
-                <i class="fa-solid fa-rotate me-1"></i> Onaylı Takımlarla Fikstür Oluştur
-            </button>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Ev Sahibi Takım</label>
+                <select name="evSahibiTakimId" class="form-select form-select-sm" required>
+                    <option value="">-- Takım Seçin --</option>
+                    @if (onayliTakimlar != null)
+                    {
+                        foreach (var t in onayliTakimlar)
+                        {
+                            <option value="@t.Id">@t.Ad</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Deplasman Takımı</label>
+                <select name="deplasmanTakimId" class="form-select form-select-sm" required>
+                    <option value="">-- Takım Seçin --</option>
+                    @if (onayliTakimlar != null)
+                    {
+                        foreach (var t in onayliTakimlar)
+                        {
+                            <option value="@t.Id">@t.Ad</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small fw-semibold mb-1">Ev Skor (Opsiyonel)</label>
+                <input type="number" name="evSkor" class="form-control form-control-sm" min="0" placeholder="Oynanmadıysa boş" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small fw-semibold mb-1">Dep Skor (Opsiyonel)</label>
+                <input type="number" name="depSkor" class="form-control form-control-sm" min="0" placeholder="Oynanmadıysa boş" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-success btn-sm w-100 rounded-pill fw-semibold">
+                    <i class="fa-solid fa-plus me-1"></i> Maç Oluştur
+                </button>
+            </div>
         </form>
     </div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle text-center mb-0">
-            <thead class="table-dark">
-                <tr>
-                    <th>Ev Sahibi</th>
-                    <th>Skor</th>
-                    <th>Deplasman</th>
-                    <th>İşlem</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (maclar == null || !maclar.Any())
-                {
-                    <tr><td colspan="4" class="text-muted py-3">Henüz fikstür oluşturulmadı.</td></tr>
-                }
-                else
-                {
-                    foreach (var mac in maclar)
+
+    <div class="card card-custom p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <h5 class="fw-bold text-dark mb-0"><i class="fa-solid fa-futbol text-primary me-2"></i>Karşılaşma Skorları ve Fikstür Yönetimi</h5>
+            <form asp-action="FiksturOlustur" method="post" onsubmit="return confirm('Mevcut fikstür sıfırlanıp onaylı takımlarla yeniden oluşturulacak. Devam edilsin mi?');">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-warning btn-sm rounded-pill px-3 fw-semibold">
+                    <i class="fa-solid fa-rotate me-1"></i> Onaylı Takımlarla Otomatik Fikstür Oluştur
+                </button>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle text-center mb-0">
+                <thead class="table-modern-head">
+                    <tr>
+                        <th class="text-end pe-3">Ev Sahibi</th>
+                        <th>Skor</th>
+                        <th class="text-start ps-3">Deplasman</th>
+                        <th>Durum</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (maclar == null || !maclar.Any())
                     {
-                        <tr>
-                            <td class="fw-bold text-end pe-3">@mac.EvSahibiTakimAdi</td>
-                            <td>
-                                <form asp-action="MacSkorGuncelle" method="post" id="skorForm-@mac.Id" class="d-flex justify-content-center align-items-center gap-2">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="macId" value="@mac.Id" />
-                                    <input type="number" name="evSkor" value="@mac.EvSahibiSkor" class="form-control form-control-sm text-center" style="width: 65px;" min="0" required />
-                                    <span>-</span>
-                                    <input type="number" name="depSkor" value="@mac.DeplasmanSkor" class="form-control form-control-sm text-center" style="width: 65px;" min="0" required />
-                                </form>
-                            </td>
-                            <td class="fw-bold text-start ps-3">@mac.DeplasmanTakimAdi</td>
-                            <td>
-                                <button type="submit" form="skorForm-@mac.Id" class="btn btn-sm btn-primary">Skoru Kaydet</button>
-                            </td>
-                        </tr>
+                        <tr><td colspan="5" class="text-muted py-4">Henüz fikstür veya karşılaşma oluşturulmadı.</td></tr>
                     }
-                }
-            </tbody>
-        </table>
+                    else
+                    {
+                        foreach (var mac in maclar)
+                        {
+                            <tr>
+                                <td class="fw-bold text-end pe-3">@mac.EvSahibiTakimAdi</td>
+                                <td>
+                                    <form asp-action="MacSkorGuncelle" method="post" id="skorForm-@mac.Id" class="d-flex justify-content-center align-items-center gap-2">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="macId" value="@mac.Id" />
+                                        <input type="number" name="evSkor" value="@mac.EvSahibiSkor" class="form-control form-control-sm text-center" style="width: 65px;" min="0" required />
+                                        <span class="fw-bold">-</span>
+                                        <input type="number" name="depSkor" value="@mac.DeplasmanSkor" class="form-control form-control-sm text-center" style="width: 65px;" min="0" required />
+                                    </form>
+                                </td>
+                                <td class="fw-bold text-start ps-3">@mac.DeplasmanTakimAdi</td>
+                                <td>
+                                    @if (mac.OynandiMi)
+                                    {
+                                        <span class="badge rounded-pill bg-success">Tamamlandı</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill bg-warning text-dark">Bekliyor</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="d-flex justify-content-center gap-1">
+                                        <button type="submit" form="skorForm-@mac.Id" class="btn btn-sm btn-primary rounded-pill px-3">Kaydet</button>
+                                        <form asp-action="MacSil" method="post" class="d-inline" onsubmit="return confirm('Bu karşılaşmayı silmek istediğinize emin misiniz?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="macId" value="@mac.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill" title="Maçı Sil">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
-</div>
+}
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.durum-secici').forEach(function (select) {
+            select.addEventListener('change', function () {
+                var kutu = document.getElementById(this.dataset.hedef);
+                var input = kutu.querySelector('input[name="redNedeni"]');
+                if (this.value === '4') {
+                    kutu.classList.remove('d-none');
+                    input.setAttribute('required', 'required');
+                    input.focus();
+                } else {
+                    kutu.classList.add('d-none');
+                    input.removeAttribute('required');
+                }
+            });
+        });
+    </script>
+}

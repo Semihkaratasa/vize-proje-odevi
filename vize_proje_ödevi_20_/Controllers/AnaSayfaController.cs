@@ -91,6 +91,8 @@ namespace vize_proje_ödevi_20_.Controllers
             DurumId = t.DurumId,
             DurumAdi = t.Durum?.DurumAdi ?? "Bilinmiyor",
             RozetRengi = t.Durum?.RozetRengi ?? "secondary",
+            RedNedeni = t.RedNedeni,
+            Aciklama = t.Aciklama,
             YuklenenBelgeSayisi = t.Belgeler?.Count ?? 0,
             Oynanan = t.Oynanan,
             Galibiyet = t.Galibiyet,
@@ -203,8 +205,15 @@ namespace vize_proje_ödevi_20_.Controllers
         [HttpGet]
         public async Task<IActionResult> TakimDuzenle(int id)
         {
-            var takim = await _db.Takimlar.FirstOrDefaultAsync(t => t.Id == id && !t.IsDeleted);
+            var takim = await _db.Takimlar
+                .Include(t => t.Durum)
+                .Include(t => t.Belgeler)
+                .FirstOrDefaultAsync(t => t.Id == id && !t.IsDeleted);
             if (takim == null) return NotFound();
+
+            bool yetkiliMi = User.IsInRole("Admin") ||
+                             string.Equals(takim.KaptanKullaniciAdi, User.Identity?.Name, StringComparison.OrdinalIgnoreCase);
+            if (!yetkiliMi) return Forbid();
 
             ViewBag.Durumlar = await _db.Durumlar.ToListAsync();
             return View(takim);
@@ -213,10 +222,14 @@ namespace vize_proje_ödevi_20_.Controllers
         [Authorize]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> TakimDuzenle(int id, string ad, string kaptanKullaniciAdi)
+        public async Task<IActionResult> TakimDuzenle(int id, string ad, string? kaptanKullaniciAdi, string? aciklama, IFormFile? basvuruDosyasi, bool tekrarOnayaGonder = false)
         {
             var takim = await _db.Takimlar.FirstOrDefaultAsync(t => t.Id == id && !t.IsDeleted);
             if (takim == null) return NotFound();
+
+            bool yetkiliMi = User.IsInRole("Admin") ||
+                             string.Equals(takim.KaptanKullaniciAdi, User.Identity?.Name, StringComparison.OrdinalIgnoreCase);
+            if (!yetkiliMi) return Forbid();
 
             if (string.IsNullOrWhiteSpace(ad))
             {
@@ -225,32 +238,114 @@ namespace vize_proje_ödevi_20_.Controllers
             }
 
             takim.Ad = ad.Trim();
-            if (!string.IsNullOrWhiteSpace(kaptanKullaniciAdi))
+            takim.Aciklama = string.IsNullOrWhiteSpace(aciklama) ? null : aciklama.Trim();
+
+            if (User.IsInRole("Admin") && !string.IsNullOrWhiteSpace(kaptanKullaniciAdi))
                 takim.KaptanKullaniciAdi = kaptanKullaniciAdi.Trim();
 
+            // Reddedilen bir başvuru güncellenip tekrar onaya gönderilirse Beklemede durumuna çek
+            if (tekrarOnayaGonder && takim.DurumId == 4)
+            {
+                takim.DurumId = 1;
+                takim.RedNedeni = null;
+            }
+
+            if (basvuruDosyasi != null && basvuruDosyasi.Length > 0)
+            {
+                var (basarili, hataMesaji) = await DosyaKaydetAsync(takim.Id, basvuruDosyasi);
+                if (!basarili)
+                {
+                    TempData["Hata"] = hataMesaji;
+                    return RedirectToAction("TakimDuzenle", new { id });
+                }
+            }
+
             await _db.SaveChangesAsync();
-            TempData["Mesaj"] = $"'{takim.Ad}' takım bilgileri güncellendi.";
+            TempData["Mesaj"] = $"'{takim.Ad}' takım/başvuru bilgileri başarıyla güncellendi.";
             return RedirectToAction("TakimListesi");
+        }
+
+        private async Task<(bool Basarili, string? Hata)> DosyaKaydetAsync(int takimId, IFormFile dosya)
+        {
+            if (dosya.Length > 5 * 1024 * 1024)
+                return (false, "Dosya boyutu en fazla 5 MB olabilir!");
+
+            var izinliUzantilar = new[] { ".pdf", ".docx", ".xlsx", ".jpg", ".png", ".txt", ".zip" };
+            var uzanti = Path.GetExtension(dosya.FileName).ToLowerInvariant();
+            if (!izinliUzantilar.Contains(uzanti))
+                return (false, "Geçersiz dosya formatı! İzin verilen uzantılar: .pdf, .docx, .xlsx, .jpg, .png, .txt, .zip");
+
+            string klasorYolu = Path.Combine(_env.WebRootPath, "Uploads", "Documents");
+            if (!Directory.Exists(klasorYolu)) Directory.CreateDirectory(klasorYolu);
+
+            string benzersizAd = $"{Guid.NewGuid()}{uzanti}";
+            string tamYol = Path.Combine(klasorYolu, benzersizAd);
+
+            using (var stream = new FileStream(tamYol, FileMode.Create))
+            {
+                await dosya.CopyToAsync(stream);
+            }
+
+            _db.Belgeler.Add(new YuklenenBelge
+            {
+                TakimId = takimId,
+                OrijinalDosyaAdi = dosya.FileName,
+                KayitliDosyaYolu = $"/Uploads/Documents/{benzersizAd}",
+                YuklenmeTarihi = DateTime.Now,
+                YukleyenKullanici = User.Identity?.Name ?? "Kullanici"
+            });
+
+            return (true, null);
         }
 
         [Authorize]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> TakimEkle(string takimAd)
+        public async Task<IActionResult> TakimEkle(string takimAd, string? aciklama, IFormFile? basvuruDosyasi)
         {
-            if (!string.IsNullOrWhiteSpace(takimAd))
+            if (string.IsNullOrWhiteSpace(takimAd))
             {
-                _db.Takimlar.Add(new Takim
-                {
-                    Ad = takimAd.Trim(),
-                    KaptanKullaniciAdi = User.Identity?.Name ?? "Bilinmiyor",
-                    BasvuruTarihi = DateTime.Now,
-                    DurumId = 1, // Beklemede (Pending)
-                    IsDeleted = false
-                });
-                await _db.SaveChangesAsync();
-                TempData["Mesaj"] = "Takım başvurunuz oluşturuldu. Belge yüklemek için Admin onayını bekleyiniz.";
+                TempData["Hata"] = "Takım adı zorunludur.";
+                return RedirectToAction("TakimListesi");
             }
+
+            if (basvuruDosyasi != null && basvuruDosyasi.Length > 0)
+            {
+                if (basvuruDosyasi.Length > 5 * 1024 * 1024)
+                {
+                    TempData["Hata"] = "Başvuru dosyası en fazla 5 MB olabilir!";
+                    return RedirectToAction("TakimListesi");
+                }
+                var izinli = new[] { ".pdf", ".docx", ".xlsx", ".jpg", ".png", ".txt", ".zip" };
+                var uzanti = Path.GetExtension(basvuruDosyasi.FileName).ToLowerInvariant();
+                if (!izinli.Contains(uzanti))
+                {
+                    TempData["Hata"] = "Geçersiz dosya uzantısı! İzin verilenler: .pdf, .docx, .xlsx, .jpg, .png, .txt, .zip";
+                    return RedirectToAction("TakimListesi");
+                }
+            }
+
+            var yeniTakim = new Takim
+            {
+                Ad = takimAd.Trim(),
+                Aciklama = string.IsNullOrWhiteSpace(aciklama) ? null : aciklama.Trim(),
+                KaptanKullaniciAdi = User.Identity?.Name ?? "Bilinmiyor",
+                BasvuruTarihi = DateTime.Now,
+                DurumId = 1, // Beklemede (Pending)
+                IsDeleted = false
+            };
+
+            _db.Takimlar.Add(yeniTakim);
+            await _db.SaveChangesAsync();
+
+            if (basvuruDosyasi != null && basvuruDosyasi.Length > 0)
+            {
+                var (basarili, hata) = await DosyaKaydetAsync(yeniTakim.Id, basvuruDosyasi);
+                if (basarili) await _db.SaveChangesAsync();
+                else TempData["Hata"] = hata;
+            }
+
+            TempData["Mesaj"] = $"'{yeniTakim.Ad}' takım başvurunuz oluşturuldu. Başvurunuzu dilediğiniz zaman güncelleyebilirsiniz.";
             return RedirectToAction("TakimListesi");
         }
 
@@ -582,6 +677,205 @@ namespace vize_proje_ödevi_20_.Controllers
             return File(dokuman.GeneratePdf(), "application/pdf", $"Takim_Raporu_{takim.Id}_{DateTime.Now:yyyyMMdd}.pdf");
         }
 
+        // KULLANICILAR İÇİN MEVCUT PUAN DURUMU PDF RAPORU (HERKES İNDİREBİLİR)
+        public async Task<IActionResult> PuanDurumuPdfIndir()
+        {
+            var takimlar = await _db.Takimlar
+                .Include(t => t.Durum)
+                .Where(t => !t.IsDeleted)
+                .OrderByDescending(t => t.Puan)
+                .ThenByDescending(t => t.Galibiyet)
+                .ThenBy(t => t.Ad)
+                .ToListAsync();
+
+            var dokuman = Document.Create(container =>
+            {
+                container.Page(page =>
+                {
+                    page.Size(PageSizes.A4);
+                    page.Margin(1.5f, Unit.Centimetre);
+                    page.PageColor(Colors.White);
+                    page.DefaultTextStyle(x => x.FontSize(10));
+
+                    page.Header().Column(headerCol =>
+                    {
+                        headerCol.Item().Row(row =>
+                        {
+                            row.RelativeItem().Column(col =>
+                            {
+                                col.Item().Text("HALI SAHA LİGİ - GÜNCEL PUAN DURUMU").FontSize(15).SemiBold().FontColor(Colors.Green.Darken3);
+                                col.Item().Text("Aktif Takımlar Lig Sıralaması ve Maç İstatistikleri").FontSize(10).FontColor(Colors.Grey.Darken1);
+                            });
+                            row.ConstantItem(160).AlignRight().Column(col =>
+                            {
+                                col.Item().Text($"Tarih: {DateTime.Now:dd.MM.yyyy HH:mm}").FontSize(9);
+                                col.Item().Text($"Toplam Takım: {takimlar.Count}").FontSize(9).SemiBold();
+                            });
+                        });
+                        headerCol.Item().PaddingTop(6).LineHorizontal(1).LineColor(Colors.Green.Darken3);
+                    });
+
+                    page.Content().PaddingVertical(0.8f, Unit.Centimetre).Table(table =>
+                    {
+                        table.ColumnsDefinition(columns =>
+                        {
+                            columns.ConstantColumn(32);
+                            columns.RelativeColumn(3);
+                            columns.RelativeColumn(1.8f);
+                            columns.ConstantColumn(32);
+                            columns.ConstantColumn(32);
+                            columns.ConstantColumn(32);
+                            columns.ConstantColumn(32);
+                            columns.ConstantColumn(42);
+                        });
+
+                        table.Header(header =>
+                        {
+                            header.Cell().Background(Colors.Green.Darken3).Padding(5).Text("#").FontColor(Colors.White).Bold();
+                            header.Cell().Background(Colors.Green.Darken3).Padding(5).Text("Takım Adı").FontColor(Colors.White).Bold();
+                            header.Cell().Background(Colors.Green.Darken3).Padding(5).Text("Durum").FontColor(Colors.White).Bold();
+                            header.Cell().Background(Colors.Green.Darken3).Padding(5).AlignCenter().Text("O").FontColor(Colors.White).Bold();
+                            header.Cell().Background(Colors.Green.Darken3).Padding(5).AlignCenter().Text("G").FontColor(Colors.White).Bold();
+                            header.Cell().Background(Colors.Green.Darken3).Padding(5).AlignCenter().Text("B").FontColor(Colors.White).Bold();
+                            header.Cell().Background(Colors.Green.Darken3).Padding(5).AlignCenter().Text("M").FontColor(Colors.White).Bold();
+                            header.Cell().Background(Colors.Green.Darken3).Padding(5).AlignCenter().Text("Puan").FontColor(Colors.White).Bold();
+                        });
+
+                        int sira = 1;
+                        foreach (var t in takimlar)
+                        {
+                            var bg = sira % 2 == 0 ? Colors.Grey.Lighten4 : Colors.White;
+                            table.Cell().Background(bg).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(sira.ToString()).Bold();
+                            table.Cell().Background(bg).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(t.Ad).SemiBold();
+                            table.Cell().Background(bg).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(t.Durum?.DurumAdi ?? "-");
+                            table.Cell().Background(bg).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).AlignCenter().Text(t.Oynanan.ToString());
+                            table.Cell().Background(bg).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).AlignCenter().Text(t.Galibiyet.ToString());
+                            table.Cell().Background(bg).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).AlignCenter().Text(t.Beraberlik.ToString());
+                            table.Cell().Background(bg).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).AlignCenter().Text(t.Maglubiyet.ToString());
+                            table.Cell().Background(bg).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).AlignCenter().Text(t.Puan.ToString()).Bold().FontColor(Colors.Green.Darken3);
+                            sira++;
+                        }
+                    });
+
+                    page.Footer().AlignCenter().Text(x =>
+                    {
+                        x.Span("Sayfa ");
+                        x.CurrentPageNumber();
+                        x.Span(" / ");
+                        x.TotalPages();
+                    });
+                });
+            });
+
+            return File(dokuman.GeneratePdf(), "application/pdf", $"Puan_Durumu_{DateTime.Now:yyyyMMdd}.pdf");
+        }
+
+        // KULLANICILAR İÇİN OYUNCU İSİMLERİ VE KADRO PDF RAPORU (HERKES İNDİREBİLİR)
+        public async Task<IActionResult> OyuncularPdfIndir(string? arama, int? takimId, string? mevki, int? minGol, int? maxGol, string? sirala)
+        {
+            IQueryable<Oyuncu> sorgu = _db.Oyuncular
+                .Include(o => o.Takim)
+                .Where(o => !o.IsDeleted);
+
+            if (!string.IsNullOrWhiteSpace(arama))
+            {
+                string aranan = arama.Trim();
+                sorgu = sorgu.Where(o => o.Ad.Contains(aranan) || (o.Takim != null && o.Takim.Ad.Contains(aranan)));
+            }
+            if (takimId.HasValue && takimId.Value > 0) sorgu = sorgu.Where(o => o.TakimId == takimId.Value);
+            if (!string.IsNullOrWhiteSpace(mevki)) sorgu = sorgu.Where(o => o.Mevki == mevki);
+            if (minGol.HasValue) sorgu = sorgu.Where(o => o.Gol >= minGol.Value);
+            if (maxGol.HasValue) sorgu = sorgu.Where(o => o.Gol <= maxGol.Value);
+
+            sorgu = sirala switch
+            {
+                "gol_desc" => sorgu.OrderByDescending(o => o.Gol).ThenBy(o => o.Ad),
+                "asist_desc" => sorgu.OrderByDescending(o => o.Asist).ThenBy(o => o.Ad),
+                "ad_desc" => sorgu.OrderByDescending(o => o.Ad),
+                _ => sorgu.OrderBy(o => o.Takim != null ? o.Takim.Ad : "ZZZ").ThenBy(o => o.Ad)
+            };
+
+            var oyuncular = await sorgu.ToListAsync();
+
+            var dokuman = Document.Create(container =>
+            {
+                container.Page(page =>
+                {
+                    page.Size(PageSizes.A4);
+                    page.Margin(1.5f, Unit.Centimetre);
+                    page.PageColor(Colors.White);
+                    page.DefaultTextStyle(x => x.FontSize(10));
+
+                    page.Header().Column(headerCol =>
+                    {
+                        headerCol.Item().Row(row =>
+                        {
+                            row.RelativeItem().Column(col =>
+                            {
+                                col.Item().Text("HALI SAHA LİGİ - OYUNCU İSİM LİSTESİ VE KADROLAR").FontSize(14).SemiBold().FontColor(Colors.Blue.Darken3);
+                                col.Item().Text("Aktif Oyuncular, Takımları ve Sezon İstatistikleri").FontSize(10).FontColor(Colors.Grey.Darken1);
+                            });
+                            row.ConstantItem(160).AlignRight().Column(col =>
+                            {
+                                col.Item().Text($"Tarih: {DateTime.Now:dd.MM.yyyy HH:mm}").FontSize(9);
+                                col.Item().Text($"Toplam Oyuncu: {oyuncular.Count}").FontSize(9).SemiBold();
+                            });
+                        });
+                        headerCol.Item().PaddingTop(6).LineHorizontal(1).LineColor(Colors.Blue.Darken3);
+                    });
+
+                    page.Content().PaddingVertical(0.8f, Unit.Centimetre).Table(table =>
+                    {
+                        table.ColumnsDefinition(columns =>
+                        {
+                            columns.ConstantColumn(36);
+                            columns.RelativeColumn(3);
+                            columns.RelativeColumn(1.8f);
+                            columns.RelativeColumn(2.4f);
+                            columns.ConstantColumn(38);
+                            columns.ConstantColumn(38);
+                            columns.ConstantColumn(40);
+                        });
+
+                        table.Header(header =>
+                        {
+                            header.Cell().Background(Colors.Blue.Darken3).Padding(5).AlignCenter().Text("No").FontColor(Colors.White).Bold();
+                            header.Cell().Background(Colors.Blue.Darken3).Padding(5).Text("Oyuncu Adı Soyadı").FontColor(Colors.White).Bold();
+                            header.Cell().Background(Colors.Blue.Darken3).Padding(5).Text("Mevki").FontColor(Colors.White).Bold();
+                            header.Cell().Background(Colors.Blue.Darken3).Padding(5).Text("Takımı").FontColor(Colors.White).Bold();
+                            header.Cell().Background(Colors.Blue.Darken3).Padding(5).AlignCenter().Text("Maç").FontColor(Colors.White).Bold();
+                            header.Cell().Background(Colors.Blue.Darken3).Padding(5).AlignCenter().Text("Gol").FontColor(Colors.White).Bold();
+                            header.Cell().Background(Colors.Blue.Darken3).Padding(5).AlignCenter().Text("Asist").FontColor(Colors.White).Bold();
+                        });
+
+                        int idx = 0;
+                        foreach (var o in oyuncular)
+                        {
+                            var bg = idx % 2 == 1 ? Colors.Grey.Lighten4 : Colors.White;
+                            table.Cell().Background(bg).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).AlignCenter().Text($"#{o.Formano}");
+                            table.Cell().Background(bg).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(o.Ad).SemiBold();
+                            table.Cell().Background(bg).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(o.Mevki);
+                            table.Cell().Background(bg).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(o.Takim?.Ad ?? "Takımsız");
+                            table.Cell().Background(bg).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).AlignCenter().Text(o.MacSayisi.ToString());
+                            table.Cell().Background(bg).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).AlignCenter().Text(o.Gol.ToString()).Bold();
+                            table.Cell().Background(bg).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).AlignCenter().Text(o.Asist.ToString());
+                            idx++;
+                        }
+                    });
+
+                    page.Footer().AlignCenter().Text(x =>
+                    {
+                        x.Span("Sayfa ");
+                        x.CurrentPageNumber();
+                        x.Span(" / ");
+                        x.TotalPages();
+                    });
+                });
+            });
+
+            return File(dokuman.GeneratePdf(), "application/pdf", $"Oyuncu_Listesi_{DateTime.Now:yyyyMMdd}.pdf");
+        }
+
         // ============================================================
         // 6. SİLİNEN KAYITLAR / ÇÖP KUTUSU VE GERİ YÜKLEME (RESTORE)
         // ============================================================
@@ -825,9 +1119,9 @@ namespace vize_proje_ödevi_20_.Controllers
         }
 
         // ============================================================
-        // 9. ADMIN PANELİ & ROL YÖNETİMİ
+        // 9. ADMIN & MODERATÖR (EDİTÖR) PANELİ & ROL YÖNETİMİ
         // ============================================================
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Editor")]
         public async Task<IActionResult> AdminPaneli(int? durumFiltreId)
         {
             var sorgu = TakimSorgusuOlustur(null, durumFiltreId, null, null, null, null, "tarih_desc");
@@ -836,27 +1130,117 @@ namespace vize_proje_ödevi_20_.Controllers
             ViewBag.Takimlar = takimlar;
             ViewBag.Durumlar = await _db.Durumlar.ToListAsync();
             ViewBag.SeciliDurumId = durumFiltreId;
-            ViewBag.Maclar = await _db.Maclar.OrderBy(m => m.OynandiMi).ThenBy(m => m.Id).ToListAsync();
+
+            if (User.IsInRole("Admin"))
+            {
+                ViewBag.Maclar = await _db.Maclar.OrderBy(m => m.OynandiMi).ThenByDescending(m => m.Id).ToListAsync();
+                ViewBag.OnayliTakimlar = await _db.Takimlar.Where(t => !t.IsDeleted && t.DurumId == 3).OrderBy(t => t.Ad).ToListAsync();
+                ViewBag.KullaniciSayisi = await _db.Kullanicilar.CountAsync();
+                ViewBag.SilinenSayisi = await _db.Takimlar.CountAsync(t => t.IsDeleted) + await _db.Oyuncular.CountAsync(o => o.IsDeleted);
+            }
+
+            ViewBag.BekleyenSayisi = await _db.Takimlar.CountAsync(t => !t.IsDeleted && (t.DurumId == 1 || t.DurumId == 2));
+            ViewBag.OnayliSayisi = await _db.Takimlar.CountAsync(t => !t.IsDeleted && t.DurumId == 3);
+            ViewBag.ReddedilenSayisi = await _db.Takimlar.CountAsync(t => !t.IsDeleted && t.DurumId == 4);
+
             return View();
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Editor")]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> TakimDurumGuncelle(int takimId, int yeniDurumId)
+        public async Task<IActionResult> TakimDurumGuncelle(int takimId, int yeniDurumId, string? redNedeni)
         {
+            var islemYapan = await _db.Kullanicilar.FirstOrDefaultAsync(k => k.KullaniciAdi == User.Identity!.Name);
+            if (islemYapan == null || (islemYapan.RolAdi != "Admin" && islemYapan.RolAdi != "Editor"))
+                return Forbid();
+
             var takim = await _db.Takimlar.FirstOrDefaultAsync(t => t.Id == takimId && !t.IsDeleted);
             if (takim == null) return NotFound();
 
+            // Reddedildi (Id = 4) seçildiyse red nedeni açıklaması ZORUNLU!
+            if (yeniDurumId == 4 && string.IsNullOrWhiteSpace(redNedeni))
+            {
+                TempData["Hata"] = $"'{takim.Ad}' başvurusu reddedilirken red nedeni açıklamasını doldurmak zorunludur!";
+                return RedirectToAction("AdminPaneli");
+            }
+
             takim.DurumId = yeniDurumId;
+            takim.RedNedeni = yeniDurumId == 4 ? redNedeni!.Trim() : null;
+
             await _db.SaveChangesAsync();
-            TempData["Mesaj"] = $"'{takim.Ad}' takımının onay durumu güncellendi.";
+            TempData["Mesaj"] = yeniDurumId == 4
+                ? $"'{takim.Ad}' takımı reddedildi. Neden: {takim.RedNedeni}"
+                : $"'{takim.Ad}' takımının onay durumu güncellendi.";
+            return RedirectToAction("AdminPaneli");
+        }
+
+        // ADMIN ÖZEL: Manuel Yeni Karşılaşma Oluşturma
+        [Authorize(Roles = "Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MacEkle(int evSahibiTakimId, int deplasmanTakimId, int? evSkor, int? depSkor)
+        {
+            if (evSahibiTakimId == deplasmanTakimId)
+            {
+                TempData["Hata"] = "Ev sahibi ve deplasman takımı aynı olamaz!";
+                return RedirectToAction("AdminPaneli");
+            }
+
+            var evTakim = await _db.Takimlar.FirstOrDefaultAsync(t => t.Id == evSahibiTakimId && !t.IsDeleted);
+            var depTakim = await _db.Takimlar.FirstOrDefaultAsync(t => t.Id == deplasmanTakimId && !t.IsDeleted);
+
+            if (evTakim == null || depTakim == null)
+            {
+                TempData["Hata"] = "Seçilen takımlar bulunamadı.";
+                return RedirectToAction("AdminPaneli");
+            }
+
+            bool oynandiMi = evSkor.HasValue && depSkor.HasValue;
+
+            _db.Maclar.Add(new Mac
+            {
+                EvSahibiTakimId = evTakim.Id,
+                EvSahibiTakimAdi = evTakim.Ad,
+                DeplasmanTakimId = depTakim.Id,
+                DeplasmanTakimAdi = depTakim.Ad,
+                EvSahibiSkor = oynandiMi ? evSkor : null,
+                DeplasmanSkor = oynandiMi ? depSkor : null,
+                OynandiMi = oynandiMi
+            });
+
+            await _db.SaveChangesAsync();
+            if (oynandiMi) VeriBaslatici.PuanTablosunuGuncelle(_db);
+
+            TempData["Mesaj"] = $"{evTakim.Ad} vs {depTakim.Ad} karşılaşması başarıyla oluşturuldu.";
+            return RedirectToAction("AdminPaneli");
+        }
+
+        // ADMIN ÖZEL: Karşılaşma Silme
+        [Authorize(Roles = "Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MacSil(int macId)
+        {
+            var mac = await _db.Maclar.FirstOrDefaultAsync(m => m.Id == macId);
+            if (mac != null)
+            {
+                _db.Maclar.Remove(mac);
+                await _db.SaveChangesAsync();
+                VeriBaslatici.PuanTablosunuGuncelle(_db);
+                TempData["Mesaj"] = $"{mac.EvSahibiTakimAdi} - {mac.DeplasmanTakimAdi} karşılaşması silindi ve puan tablosu güncellendi.";
+            }
             return RedirectToAction("AdminPaneli");
         }
 
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> KullaniciRolYonetimi()
         {
+            // Sunucu taraflı veritabanı rol doğrulaması
+            var aktifKullanici = await _db.Kullanicilar.FirstOrDefaultAsync(k => k.KullaniciAdi == User.Identity!.Name);
+            if (aktifKullanici == null || aktifKullanici.RolAdi != "Admin")
+                return Forbid();
+
             ViewBag.Roller = await _db.Roller.ToListAsync();
             return View(await _db.Kullanicilar.OrderBy(k => k.Id).ToListAsync());
         }
@@ -866,14 +1250,36 @@ namespace vize_proje_ödevi_20_.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> KullaniciRolGuncelle(int kullaniciId, int yeniRolId)
         {
+            // Sadece veritabanında gerçekten Admin yetkisine sahip kullanıcı rol değiştirebilir
+            var islemYapan = await _db.Kullanicilar.FirstOrDefaultAsync(k => k.KullaniciAdi == User.Identity!.Name);
+            if (islemYapan == null || islemYapan.RolAdi != "Admin")
+            {
+                return Forbid();
+            }
+
             var hedefKullanici = await _db.Kullanicilar.FirstOrDefaultAsync(k => k.Id == kullaniciId);
             var yeniRol = await _db.Roller.FirstOrDefaultAsync(r => r.Id == yeniRolId);
 
             if (hedefKullanici != null && yeniRol != null)
             {
-                if (hedefKullanici.KullaniciAdi == User.Identity?.Name && yeniRol.RolAdi != "Admin")
+                // Ana sistem yöneticisi (admin) hesabı korumalıdır
+                if (string.Equals(hedefKullanici.KullaniciAdi, "admin", StringComparison.OrdinalIgnoreCase))
                 {
-                    TempData["Hata"] = "Güvenlik Uyarısı: Kendi yöneticilik (Admin) yetkinizi kaldıramazsınız!";
+                    TempData["Hata"] = "Güvenlik Uyarısı: Ana sistem yöneticisi (admin) rolü değiştirilemez!";
+                    return RedirectToAction("KullaniciRolYonetimi");
+                }
+
+                // Kullanıcı kendi rolünü değiştiremez
+                if (string.Equals(hedefKullanici.KullaniciAdi, islemYapan.KullaniciAdi, StringComparison.OrdinalIgnoreCase))
+                {
+                    TempData["Hata"] = "Güvenlik Uyarısı: Kendi rolünüzü değiştiremezsiniz!";
+                    return RedirectToAction("KullaniciRolYonetimi");
+                }
+
+                // Ana admin dışındaki yöneticiler başka bir Admin kullanıcının rolünü değiştiremez
+                if (hedefKullanici.RolAdi == "Admin" && !string.Equals(islemYapan.KullaniciAdi, "admin", StringComparison.OrdinalIgnoreCase))
+                {
+                    TempData["Hata"] = "Güvenlik Uyarısı: Başka bir Admin kullanıcının rolünü yalnızca ana sistem yöneticisi değiştirebilir!";
                     return RedirectToAction("KullaniciRolYonetimi");
                 }
 

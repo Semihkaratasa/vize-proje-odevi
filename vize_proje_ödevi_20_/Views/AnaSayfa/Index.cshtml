@@ -17,10 +17,13 @@
             </p>
             <div class="d-flex flex-wrap gap-2">
                 <a asp-controller="AnaSayfa" asp-action="TakimListesi" class="btn btn-warning btn-lg rounded-pill px-4 fw-semibold">
-                    <i class="fa-solid fa-trophy me-2"></i>Takım &amp; Puan Tablosuna Git
+                    <i class="fa-solid fa-trophy me-2"></i>Takım &amp; Puan Tablosu
                 </a>
-                <a asp-controller="AnaSayfa" asp-action="OyuncuListesi" class="btn btn-outline-light btn-lg rounded-pill px-4">
-                    <i class="fa-solid fa-users me-2"></i>Oyuncu Kadroları
+                <a asp-controller="AnaSayfa" asp-action="PuanDurumuPdfIndir" class="btn btn-light btn-lg rounded-pill px-4 text-danger fw-semibold">
+                    <i class="fa-solid fa-file-pdf me-2"></i>Puan Durumu PDF
+                </a>
+                <a asp-controller="AnaSayfa" asp-action="OyuncularPdfIndir" class="btn btn-outline-light btn-lg rounded-pill px-4">
+                    <i class="fa-solid fa-file-pdf me-2"></i>Oyuncular PDF
                 </a>
                 @if (User.Identity?.IsAuthenticated != true)
                 {

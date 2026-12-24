@@ -8,99 +8,50 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Halı Saha Lig Yönetimi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    <style>
-        body {
-            background-color: #f4f6f9;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        main {
-            flex: 1 0 auto;
-        }
-
-        .navbar-brand {
-            font-weight: 700;
-            letter-spacing: 0.4px;
-        }
-
-        .nav-link.active-nav {
-            background-color: rgba(25, 135, 84, 0.25);
-            color: #ffffff !important;
-            border-radius: 8px;
-        }
-
-        .card-custom {
-            border: none;
-            border-radius: 12px;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
-            background: #ffffff;
-        }
-
-        .hero-section {
-            background: linear-gradient(135deg, #1b2a4a 0%, #198754 100%);
-            border-radius: 16px;
-            color: #ffffff;
-        }
-
-        .stat-card {
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .stat-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
-        }
-
-        .table-hover tbody tr:hover {
-            background-color: #f1f5f9;
-        }
-
-        footer {
-            flex-shrink: 0;
-        }
-    </style>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm py-3">
+        <nav class="navbar navbar-expand-lg navbar-dark navbar-modern shadow-sm py-3 sticky-top">
             <div class="container">
-                <a class="navbar-brand text-success" asp-controller="AnaSayfa" asp-action="Index">
-                    <i class="fa-solid fa-futbol me-2"></i>Halı Saha Ligi
+                <a class="navbar-brand text-white d-flex align-items-center gap-2" asp-controller="AnaSayfa" asp-action="Index">
+                    <span class="badge bg-success rounded-circle p-2"><i class="fa-solid fa-futbol"></i></span>
+                    <span>Halı Saha <span class="text-success">Ligi</span></span>
                 </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="Menüyü Aç">
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="Menüyü Aç">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="navbarMain">
-                    <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1 ms-lg-3">
                         <li class="nav-item">
-                            <a class="nav-link px-2 fw-semibold @(currentController == "AnaSayfa" && currentAction == "Index" ? "active-nav" : "text-light")" asp-controller="AnaSayfa" asp-action="Index">
+                            <a class="nav-link @(currentController == "AnaSayfa" && currentAction == "Index" ? "active-nav" : "")" asp-controller="AnaSayfa" asp-action="Index">
                                 <i class="fa-solid fa-house text-success me-1"></i> Ana Sayfa
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link px-2 fw-semibold @(currentAction == "TakimListesi" || currentAction == "TakimDetay" || currentAction == "TakimDuzenle" ? "active-nav" : "text-light")" asp-controller="AnaSayfa" asp-action="TakimListesi">
-                                <i class="fa-solid fa-trophy text-warning me-1"></i> Takımlar & Puan
+                            <a class="nav-link @(currentAction == "TakimListesi" || currentAction == "TakimDetay" || currentAction == "TakimDuzenle" ? "active-nav" : "")" asp-controller="AnaSayfa" asp-action="TakimListesi">
+                                <i class="fa-solid fa-trophy text-warning me-1"></i> Takımlar &amp; Puan
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link px-2 fw-semibold @(currentAction == "OyuncuListesi" || currentAction == "OyuncuDetay" || currentAction == "OyuncuDuzenle" ? "active-nav" : "text-light")" asp-controller="AnaSayfa" asp-action="OyuncuListesi">
+                            <a class="nav-link @(currentAction == "OyuncuListesi" || currentAction == "OyuncuDetay" || currentAction == "OyuncuDuzenle" ? "active-nav" : "")" asp-controller="AnaSayfa" asp-action="OyuncuListesi">
                                 <i class="fa-solid fa-users text-info me-1"></i> Oyuncular
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link px-2 fw-semibold @(currentAction == "Fikstur" ? "active-nav" : "text-light")" asp-controller="AnaSayfa" asp-action="Fikstur">
+                            <a class="nav-link @(currentAction == "Fikstur" ? "active-nav" : "")" asp-controller="AnaSayfa" asp-action="Fikstur">
                                 <i class="fa-solid fa-calendar-days text-primary me-1"></i> Fikstür
                             </a>
                         </li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link px-2 fw-semibold @(currentAction == "CopKutusu" ? "active-nav" : "text-light")" asp-controller="AnaSayfa" asp-action="CopKutusu">
+                                <a class="nav-link @(currentAction == "CopKutusu" ? "active-nav" : "")" asp-controller="AnaSayfa" asp-action="CopKutusu">
                                     <i class="fa-solid fa-trash-arrow-up text-secondary me-1"></i> Çöp Kutusu
                                 </a>
                             </li>
@@ -108,13 +59,21 @@
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link px-2 fw-semibold @(currentAction == "AdminPaneli" ? "active-nav" : "text-light bg-danger bg-opacity-25 rounded")" asp-controller="AnaSayfa" asp-action="AdminPaneli">
+                                <a class="nav-link @(currentAction == "AdminPaneli" ? "active-nav" : "")" asp-controller="AnaSayfa" asp-action="AdminPaneli">
                                     <i class="fa-solid fa-user-shield text-danger me-1"></i> Admin Paneli
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link px-2 fw-semibold @(currentAction == "KullaniciRolYonetimi" ? "active-nav" : "text-light bg-warning bg-opacity-25 rounded")" asp-controller="AnaSayfa" asp-action="KullaniciRolYonetimi">
+                                <a class="nav-link @(currentAction == "KullaniciRolYonetimi" ? "active-nav" : "")" asp-controller="AnaSayfa" asp-action="KullaniciRolYonetimi">
                                     <i class="fa-solid fa-users-gear text-warning me-1"></i> Rol Yönetimi
+                                </a>
+                            </li>
+                        }
+                        else if (User.IsInRole("Editor"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(currentAction == "AdminPaneli" ? "active-nav" : "")" asp-controller="AnaSayfa" asp-action="AdminPaneli">
+                                    <i class="fa-solid fa-clipboard-check text-info me-1"></i> Moderatör Paneli
                                 </a>
                             </li>
                         }
@@ -122,11 +81,20 @@
                     <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item d-flex align-items-center text-light small">
-                                <i class="fa-solid fa-circle-user me-1 text-success"></i> @User.Identity.Name
+                            <li class="nav-item d-flex align-items-center text-light small bg-white bg-opacity-10 rounded-pill px-3 py-1">
+                                <i class="fa-solid fa-circle-user me-2 text-success"></i>
+                                <span class="fw-semibold">@User.Identity.Name</span>
                                 @if (User.IsInRole("Admin"))
                                 {
-                                    <span class="badge bg-danger ms-2">Admin</span>
+                                    <span class="badge bg-danger rounded-pill ms-2">Admin</span>
+                                }
+                                else if (User.IsInRole("Editor"))
+                                {
+                                    <span class="badge bg-info text-dark rounded-pill ms-2">Moderatör</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success rounded-pill ms-2">Üye</span>
                                 }
                             </li>
                             <li class="nav-item">
@@ -141,7 +109,7 @@
                                 <a class="btn btn-outline-light btn-sm rounded-pill px-3" asp-controller="Kimlik" asp-action="KayitOl">Kayıt Ol</a>
                             </li>
                             <li class="nav-item">
-                                <a class="btn btn-success btn-sm rounded-pill px-3" asp-controller="Kimlik" asp-action="GirisYap">
+                                <a class="btn btn-success btn-sm rounded-pill px-3 fw-semibold" asp-controller="Kimlik" asp-action="GirisYap">
                                     <i class="fa-solid fa-right-to-bracket me-1"></i> Giriş Yap
                                 </a>
                             </li>
@@ -156,13 +124,13 @@
         @RenderBody()
     </main>
 
-    <footer class="bg-dark text-light py-3 mt-auto">
-        <div class="container d-flex flex-wrap justify-content-between align-items-center small">
+    <footer class="footer-modern py-3 mt-auto">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center small gap-2">
             <div>
                 <i class="fa-solid fa-futbol text-success me-1"></i>
-                <strong>Halı Saha Lig &amp; Fikstür Yönetim Sistemi</strong> &copy; @DateTime.Now.Year
+                <strong class="text-white">Halı Saha Lig &amp; Fikstür Yönetim Sistemi</strong> &copy; @DateTime.Now.Year
             </div>
-            <div class="text-secondary">
+            <div>
                 ASP.NET Core MVC &bull; Entity Framework Core &bull; Soft Delete &bull; Excel &amp; PDF Raporlama
             </div>
         </div>

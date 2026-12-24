@@ -18,6 +18,12 @@ namespace vize_proje_ödevi_20_.Models
         public int DurumId { get; set; } = 1;
         public DurumReferans? Durum { get; set; }
 
+        [StringLength(500)]
+        public string? RedNedeni { get; set; }
+
+        [StringLength(500)]
+        public string? Aciklama { get; set; }
+
         public int Oynanan { get; set; } = 0;
         public int Galibiyet { get; set; } = 0;
         public int Beraberlik { get; set; } = 0;
